@@ -1,0 +1,151 @@
+<!DOCTYPE html><html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Aybüke & Duru 💜💙</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: radial-gradient(1200px 600px at 20% 10%, #b69cff, transparent 60%),
+                  radial-gradient(900px 500px at 80% 20%, #7aa2ff, transparent 60%),
+                  linear-gradient(135deg, #2a1458, #2b3a67, #4b2e83);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      color: #0f172a;
+    }
+    .game {
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(6px);
+      border-radius: 20px;
+      padding: 20px;
+      width: 360px;
+      max-width: 94vw;
+      text-align: center;
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+    }
+    h2 { margin: 6px 0 10px; color: #5b21b6; }
+    .scene { animation: fade .6s ease; }
+    @keyframes fade { from {opacity:0; transform: translateY(8px);} to {opacity:1;} }
+    .row { display: flex; justify-content: center; gap: 14px; margin: 10px 0; }
+    .char {
+      background: linear-gradient(180deg, #efe9ff, #eef2ff);
+      border-radius: 16px;
+      padding: 10px;
+      width: 150px;
+    }
+    .name { font-weight: 800; color: #4c1d95; }
+    .desc { font-size: 12px; color: #334155; }
+    .heart { font-size: 34px; cursor: pointer; transition: transform .15s ease; user-select:none; }
+    .heart:hover { transform: scale(1.25); }
+    .btn {
+      background: linear-gradient(135deg, #7c3aed, #2563eb);
+      color: white; border: none; padding: 10px 16px; border-radius: 12px;
+      cursor: pointer; font-weight: 700; margin-top: 10px;
+    }
+    .btn.secondary { background: linear-gradient(135deg, #64748b, #475569); }
+    .story { font-size: 14px; color: #0b1220; }
+    .score { font-weight: 800; color: #1d4ed8; }
+    .romantic {
+      background: linear-gradient(135deg, #c7b7ff, #b7ccff);
+      border-radius: 16px; padding: 14px; margin-top: 10px; color: #0b1220;
+      box-shadow: inset 0 0 0 1px rgba(255,255,255,.6);
+    }
+    .hint { font-size: 11px; color:#475569; margin-top:6px; }
+    svg { width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+  <div class="game">
+    <h2>💜 Akşam Vakti Bir Hikâye 💙</h2>
+    <div id="scene" class="scene"></div>
+    <button id="nextBtn" class="btn">Devam Et</button>
+    <div class="hint">🔊 Müzik için ilk etkileşimde başlar</div>
+  </div>  <script>
+    // ---- Romantik arka plan müziği (Web Audio, dosyasız) ----
+    let audioCtx, started = false;
+    function startMusic(){
+      if(started) return; started = true;
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const master = audioCtx.createGain(); master.gain.value = 0.08; master.connect(audioCtx.destination);
+      const notes = [261.63, 329.63, 392.00, 440.00]; // C maj yumuşak
+      function play(){
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.type = 'sine'; o.frequency.value = notes[Math.floor(Math.random()*notes.length)];
+        g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.6, audioCtx.currentTime+1.2);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime+3.2);
+        o.connect(g).connect(master); o.start(); o.stop(audioCtx.currentTime+3.3);
+      }
+      setInterval(play, 2600);
+    }
+
+    // ---- Oyun ----
+    let step = 0; let hearts = 0;
+
+    const aybukeSVG = `
+      <svg viewBox="0 0 120 160" aria-label="Aybüke çizim">
+        <defs><linearGradient id="hairA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111"/><stop offset="1" stop-color="#222"/></linearGradient></defs>
+        <circle cx="60" cy="46" r="26" fill="#f6d7c3"/>
+        <path d="M20 44c2-22 76-22 80 0v46H20z" fill="url(#hairA)"/>
+        <circle cx="50" cy="46" r="3" fill="#111"/><circle cx="70" cy="46" r="3" fill="#111"/>
+        <path d="M52 58c6 6 10 6 16 0" stroke="#b45309" stroke-width="2" fill="none"/>
+        <rect x="28" y="90" width="64" height="54" rx="18" fill="#7c3aed"/>
+      </svg>`;
+
+    const duruSVG = `
+      <svg viewBox="0 0 120 160" aria-label="Duru çizim">
+        <defs><linearGradient id="hairD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#111"/><stop offset="1" stop-color="#333"/></linearGradient></defs>
+        <circle cx="60" cy="46" r="26" fill="#f4d3bd"/>
+        <path d="M34 30h52v26H34z" fill="url(#hairD)"/>
+        <circle cx="50" cy="46" r="3" fill="#111"/><circle cx="70" cy="46" r="3" fill="#111"/>
+        <path d="M52 58c6 4 10 4 16 0" stroke="#a16207" stroke-width="2" fill="none"/>
+        <rect x="28" y="90" width="64" height="54" rx="18" fill="#2563eb"/>
+      </svg>`;
+
+    const scenes = [
+      () => `
+        <p class="story">Mor-mavi bir akşamda, iki kızın yolları kalbin en sakin yerinde kesişti…</p>
+        <div class="row">
+          <div class="char">
+            ${aybukeSVG}
+            <div class="name">Aybüke</div>
+            <div class="desc">Uzun siyah saçlı, kalbi derin</div>
+          </div>
+          <div class="char">
+            ${duruSVG}
+            <div class="name">Duru</div>
+            <div class="desc">Kısa siyah saçlı, gülüşü cesur</div>
+          </div>
+        </div>` ,
+      () => `
+        <p class="story">Aybüke, Duru’ya doğru üç küçük kalp bıraktı. Toplar mısın?</p>
+        <div>
+          <span class="heart" onclick="collect()">💜</span>
+          <span class="heart" onclick="collect()">💙</span>
+          <span class="heart" onclick="collect()">💜</span>
+        </div>
+        <p>Toplanan kalp: <span class="score">${hearts}</span></p>` ,
+      () => `
+        <p class="story">Kalpler tamamlandı. Akşam, en romantik anına ulaştı…</p>
+        <div class="romantic">
+          <p><strong>Doğum günün kutlu olsun sevgilim</strong></p>
+          <p>Şuan yanında olamasam da her zaman kalbindeyim ve sende her zaman kalbimde benimlesin.</p>
+          <p><strong>Seni çok seviyorum 💜💙</strong></p>
+        </div>`
+    ];
+
+    function render(){
+      document.getElementById('scene').innerHTML = scenes[step]();
+      const btn = document.getElementById('nextBtn');
+      if(step === 1) btn.style.display = 'none'; else btn.style.display = 'inline-block';
+      btn.textContent = step === 2 ? 'Başa Dön' : 'Devam Et';
+    }
+    function collect(){ hearts++; render(); if(hearts>=3){ step=2; render(); } }
+    document.getElementById('nextBtn').onclick = () => { startMusic(); if(step===2){ step=0; hearts=0; } else { step++; } render(); };
+    document.body.addEventListener('click', startMusic, { once:true });
+    render();
+  </script></body>
+</html>
